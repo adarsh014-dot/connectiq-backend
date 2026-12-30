@@ -1,7 +1,7 @@
 # ConnectIQ Backend
 
 Node.js + Express + MongoDB API for **ConnectIQ** (AI-powered social media & real-time chat).
-Built during the Emertxe MERN Stack internship (Day 3: Build the Server).
+Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth).
 
 ## Tech
 
@@ -9,6 +9,8 @@ Built during the Emertxe MERN Stack internship (Day 3: Build the Server).
 - Express
 - Mongoose (MongoDB)
 - CORS
+- bcryptjs (password hashing)
+- jsonwebtoken (login tokens)
 - dotenv-style config through Node (`--env-file-if-exists`)
 
 ## Setup
@@ -23,7 +25,10 @@ Create a `.env` file (see `.env.example`):
 PORT=8000
 CLIENT_URL=http://localhost:5173
 MONGO_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/connectiq?retryWrites=true&w=majority
+JWT_SECRET=replace-with-a-long-random-string
 ```
+
+`JWT_SECRET` signs login tokens. Use any long random string. If it changes, old tokens stop working.
 
 `MONGO_URI` can be a local MongoDB link too: `mongodb://127.0.0.1:27017/connectiq`.
 
@@ -67,11 +72,22 @@ Expected output:
 
 ## Routes
 
-| Method | Path          | Response                              |
-| ------ | ------------- | ------------------------------------- |
-| GET    | `/`           | `ConnectIQ API is running 🚀`         |
-| GET    | `/api/health` | `{ "status": "ok" }`                  |
-| any    | other paths   | `404 { "message": "Route not found" }` |
+| Method | Path              | Response                                          |
+| ------ | ----------------- | ------------------------------------------------- |
+| GET    | `/`               | `ConnectIQ API is running 🚀`                     |
+| GET    | `/api/health`     | `{ "status": "ok" }`                              |
+| POST   | `/api/auth/signup`| `201 { user, token }` or `400` / `409`            |
+| POST   | `/api/auth/login` | `200 { user, token }` or `401`                    |
+| GET    | `/api/auth/me`    | `200 { user }` with `Authorization: Bearer <token>` |
+| any    | other paths       | `404 { "message": "Route not found" }`            |
+
+### Auth rules
+
+- Passwords are hashed with bcrypt (10 salt rounds) before saving. Plain text is never stored.
+- The password hash is never sent back in a response (`select: false` in the model).
+- Login gives the same message for a wrong email and a wrong password, so it does not reveal which emails exist.
+- Tokens expire after 7 days. Send them as `Authorization: Bearer <token>`.
+- Signup checks for a duplicate email or username and returns `409`.
 
 ## Structure
 
@@ -84,10 +100,16 @@ backend/
 │  └─ check-db.mjs   # test any MongoDB connection string
 ├─ server.js         # app, middleware, routes, start
 └─ src/
-   └─ config/
-      └─ db.js       # Mongoose connection
+   ├─ config/
+   │  └─ db.js       # Mongoose connection
+   ├─ models/
+   │  └─ User.js     # name, username, email, hashed password
+   ├─ middleware/
+   │  └─ auth.js     # check JWT, put user on req.user
+   └─ routes/
+      └─ auth.js     # signup, login, me
 ```
 
 ## Next steps (from the course)
 
-- Day 4: `src/models/User.js`, signup & login APIs with bcrypt + JWT.
+- Day 5: posts APIs (create, feed, like, comment).
