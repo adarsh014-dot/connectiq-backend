@@ -3,6 +3,16 @@
 Node.js + Express + MongoDB API for **ConnectIQ** (AI-powered social media & real-time chat).
 Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth, Day 5: API Testing).
 
+## Status (31 Dec 2026)
+
+| Area | State |
+| --- | --- |
+| Signup, login, `GET /api/auth/me` | Working against MongoDB Atlas |
+| Passwords | Hashed with bcrypt; never returned in responses |
+| Tokens | JWT, 7-day expiry, sent as `Authorization: Bearer <token>` |
+| API tests | Postman collection + newman: **9 requests, 23 assertions, 0 failed** |
+| Seeded accounts | 5 test users created through the signup API |
+
 ## Tech
 
 - Node.js (ES modules)
@@ -162,8 +172,3 @@ backend/
    └─ routes/
       └─ auth.js     # signup, login, me
 ```
-
-## Next steps (from the course)
-
-- Day 5: API testing with Postman. Done: collection + 5 test accounts.
-- Next class: JWT tokens and auth middleware (protected routes).
