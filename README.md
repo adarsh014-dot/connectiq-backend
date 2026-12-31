@@ -1,7 +1,7 @@
 # ConnectIQ Backend
 
 Node.js + Express + MongoDB API for **ConnectIQ** (AI-powered social media & real-time chat).
-Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth).
+Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth, Day 5: API Testing).
 
 ## Tech
 
@@ -89,6 +89,55 @@ Expected output:
 - Tokens expire after 7 days. Send them as `Authorization: Bearer <token>`.
 - Signup checks for a duplicate email or username and returns `409`.
 
+## API testing with Postman (Day 5)
+
+The collection `postman/connectiq-auth.postman_collection.json` tests signup, login and `/api/auth/me`.
+
+It has 3 folders and 9 requests:
+
+| Folder | Request | Expected |
+| ------ | ------- | -------- |
+| 1. Signup | valid account | `201` + token, no password in the response |
+| 1. Signup | duplicate email and username | `409` "already" |
+| 1. Signup | short password | `400` "at least 6 characters" |
+| 1. Signup | missing fields | `400` "fill all the fields" |
+| 2. Login | valid email and password | `200` + token |
+| 2. Login | wrong password | `401` "Invalid email or password" |
+| 2. Login | unknown email | `401` "Invalid email or password" |
+| 3. Current user | with token | `200` + user |
+| 3. Current user | without token | `401` "Not logged in" |
+
+Run it with [Postman](https://www.postman.com/downloads/) (Import file) or with [newman](https://www.npmjs.com/package/newman) in the terminal:
+
+```bash
+npm run dev     # terminal 1: start the backend
+npm run test:api  # terminal 2: newman run postman/connectiq-auth.postman_collection.json
+```
+
+Result on 31 Dec 2026: 9 requests, 23 assertions, 0 failed.
+
+Each run signs up a new unique account (email `day5_<timestamp>@example.com`), so the collection can run again and again.
+
+### Test accounts (Day 5 homework)
+
+```bash
+npm run seed:users
+```
+
+This adds 5 accounts through the signup API (safe to run again: existing ones are skipped):
+
+| Name | Username | Email |
+| ---- | -------- | ----- |
+| Priya Sharma | priya_sharma | priya.sharma@example.com |
+| Rahul Verma | rahul_verma | rahul.verma@example.com |
+| Ananya Iyer | ananya_iyer | ananya.iyer@example.com |
+| Karan Mehta | karan_mehta | karan.mehta@example.com |
+| Sneha Patil | sneha_patil | sneha.patil@example.com |
+
+All 5 use the test password `Test@1234`.
+
+`node scripts/list-users.mjs` lists users from the database without password hashes.
+
 ## Structure
 
 ```
@@ -96,8 +145,12 @@ backend/
 ├─ .env.example
 ├─ .gitignore        # ignores node_modules and .env
 ├─ package.json
+├─ postman/
+│  └─ connectiq-auth.postman_collection.json  # Day 5 API tests
 ├─ scripts/
-│  └─ check-db.mjs   # test any MongoDB connection string
+│  ├─ check-db.mjs   # test any MongoDB connection string
+│  ├─ list-users.mjs # list users (no password hashes)
+│  └─ seed-test-accounts.mjs  # add the 5 Day 5 test accounts
 ├─ server.js         # app, middleware, routes, start
 └─ src/
    ├─ config/
@@ -112,4 +165,5 @@ backend/
 
 ## Next steps (from the course)
 
-- Day 5: posts APIs (create, feed, like, comment).
+- Day 5: API testing with Postman. Done: collection + 5 test accounts.
+- Next class: JWT tokens and auth middleware (protected routes).
