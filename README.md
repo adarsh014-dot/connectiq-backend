@@ -1,16 +1,17 @@
 # ConnectIQ Backend
 
 Node.js + Express + MongoDB API for **ConnectIQ** (AI-powered social media & real-time chat).
-Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth, Day 5: API Testing).
+Built during the Emertxe MERN Stack internship (Day 3: Build the Server, Day 4: Auth, Day 5: API Testing, Day 6: JWT Authentication).
 
-## Status (31 Dec 2026)
+## Status (2 Jan 2027)
 
 | Area | State |
 | --- | --- |
 | Signup, login, `GET /api/auth/me` | Working against MongoDB Atlas |
 | Passwords | Hashed with bcrypt; never returned in responses |
-| Tokens | JWT, 7-day expiry, sent as `Authorization: Bearer <token>` |
-| API tests | Postman collection + newman: **9 requests, 23 assertions, 0 failed** |
+| Tokens | JWT from `generateToken(userId)`, 7-day expiry, sent as `Authorization: Bearer <token>` |
+| Auth middleware | `protect` in `src/middleware/authMiddleware.js` checks the token and loads `req.user` |
+| API tests | Postman collection + newman: **11 requests, 29 assertions, 0 failed** |
 | Seeded accounts | 5 test users created through the signup API |
 
 ## Tech
@@ -96,26 +97,34 @@ Expected output:
 - Passwords are hashed with bcrypt (10 salt rounds) before saving. Plain text is never stored.
 - The password hash is never sent back in a response (`select: false` in the model).
 - Login gives the same message for a wrong email and a wrong password, so it does not reveal which emails exist.
-- Tokens expire after 7 days. Send them as `Authorization: Bearer <token>`.
+- Tokens are signed with `JWT_SECRET` by `generateToken(userId)` in `src/routes/auth.js` (`jsonwebtoken`, payload `{ id }`, expires in 7 days). Both signup and login return the token.
+- Send the token as `Authorization: Bearer <token>`. `protect` in `src/middleware/authMiddleware.js` checks it:
+  - no token → `401 { "message": "Please log in first" }`
+  - bad / tampered / expired token → `401 { "message": "Invalid or expired token" }`
+  - token is valid but the user was deleted → `401 { "message": "User not found" }`
+  - valid token → user is attached to `req.user` and the route runs.
+- For future protected APIs: add `protect` to the route, e.g. `router.post("/posts", protect, createPost)`.
 - Signup checks for a duplicate email or username and returns `409`.
 
-## API testing with Postman (Day 5)
+## API testing with Postman (Day 5 & Day 6)
 
-The collection `postman/connectiq-auth.postman_collection.json` tests signup, login and `/api/auth/me`.
+The collection `postman/connectiq-auth.postman_collection.json` tests signup, login, the JWT token and `/api/auth/me`.
 
-It has 3 folders and 9 requests:
+It has 3 folders and 11 requests:
 
 | Folder | Request | Expected |
 | ------ | ------- | -------- |
-| 1. Signup | valid account | `201` + token, no password in the response |
+| 1. Signup | valid account | `201` + JWT token, no password in the response |
 | 1. Signup | duplicate email and username | `409` "already" |
 | 1. Signup | short password | `400` "at least 6 characters" |
 | 1. Signup | missing fields | `400` "fill all the fields" |
-| 2. Login | valid email and password | `200` + token |
+| 2. Login | valid email and password | `200` + JWT token |
 | 2. Login | wrong password | `401` "Invalid email or password" |
 | 2. Login | unknown email | `401` "Invalid email or password" |
-| 3. Current user | with token | `200` + user |
-| 3. Current user | without token | `401` "Not logged in" |
+| 3. Current user | with token (`Authorization: Bearer <token>`) | `200` + user |
+| 3. Current user | without token | `401` "Please log in first" |
+| 3. Current user | invalid token | `401` "Invalid or expired token" |
+| 3. Current user | tampered token | `401` "Invalid or expired token" |
 
 Run it with [Postman](https://www.postman.com/downloads/) (Import file) or with [newman](https://www.npmjs.com/package/newman) in the terminal:
 
@@ -124,7 +133,7 @@ npm run dev     # terminal 1: start the backend
 npm run test:api  # terminal 2: newman run postman/connectiq-auth.postman_collection.json
 ```
 
-Result on 31 Dec 2026: 9 requests, 23 assertions, 0 failed.
+Result on 2 Jan 2027 (Day 6): 11 requests, 29 assertions, 0 failed. (Day 5 was 9 requests, 23 assertions.)
 
 Each run signs up a new unique account (email `day5_<timestamp>@example.com`), so the collection can run again and again.
 
@@ -156,7 +165,7 @@ backend/
 ├─ .gitignore        # ignores node_modules and .env
 ├─ package.json
 ├─ postman/
-│  └─ connectiq-auth.postman_collection.json  # Day 5 API tests
+│  └─ connectiq-auth.postman_collection.json  # Day 5 & Day 6 API tests
 ├─ scripts/
 │  ├─ check-db.mjs   # test any MongoDB connection string
 │  ├─ list-users.mjs # list users (no password hashes)
@@ -168,7 +177,7 @@ backend/
    ├─ models/
    │  └─ User.js     # name, username, email, hashed password
    ├─ middleware/
-   │  └─ auth.js     # check JWT, put user on req.user
+   │  └─ authMiddleware.js  # protect: check JWT, put user on req.user
    └─ routes/
-      └─ auth.js     # signup, login, me
+      └─ auth.js     # signup, login, me (generateToken here)
 ```

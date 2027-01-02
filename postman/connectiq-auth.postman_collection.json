@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "c0e1a5d5-3a5e-4f6b-9d0d-5a1e2b3c4d5e",
-    "name": "ConnectIQ Auth - Day 5 API tests",
-    "description": "Signup, login and /api/auth/me tests for the ConnectIQ backend. Run with Postman or with newman: npx newman run postman/connectiq-auth.postman_collection.json",
+    "name": "ConnectIQ Auth - Day 5 & Day 6 API tests",
+    "description": "Signup, login, JWT token and /api/auth/me tests for the ConnectIQ backend. Run with Postman or with newman: npx newman run postman/connectiq-auth.postman_collection.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -42,6 +42,8 @@
                   "pm.test('status is 201', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
                   "pm.test('returns a token', () => pm.expect(j.token).to.be.a('string').and.not.empty);",
+                  "pm.test('token is a JWT (3 parts)', () => pm.expect(j.token.split('.')).to.have.lengthOf(3));",
+                  "pm.collectionVariables.set('signupToken', j.token || '');",
                   "pm.test('returns the new user', () => pm.expect(j.user.email).to.eql(pm.collectionVariables.get('runEmail')));",
                   "pm.test('password is not in the response', () => pm.expect(j.user).to.not.have.property('password'));",
                   "pm.test('user id is present', () => pm.expect(j.user.id).to.be.a('string').and.not.empty);"
@@ -151,6 +153,7 @@
                   "const j = pm.response.json();",
                   "pm.collectionVariables.set('token', j.token || '');",
                   "pm.test('returns a token', () => pm.expect(j.token).to.be.a('string').and.not.empty);",
+                  "pm.test('token is a JWT (3 parts)', () => pm.expect(j.token.split('.')).to.have.lengthOf(3));",
                   "pm.test('returns the user', () => pm.expect(j.user.email).to.eql(pm.collectionVariables.get('runEmail')));",
                   "pm.test('password is not in the response', () => pm.expect(j.user).to.not.have.property('password'));"
                 ]
@@ -253,7 +256,7 @@
                 "exec": [
                   "pm.test('status is 401', () => pm.response.to.have.status(401));",
                   "const j = pm.response.json();",
-                  "pm.test('says not logged in', () => pm.expect(j.message).to.include('Not logged in'));"
+                  "pm.test('says please log in first', () => pm.expect(j.message).to.eql('Please log in first'));"
                 ]
               }
             }
@@ -261,6 +264,48 @@
           "request": {
             "method": "GET",
             "header": [],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
+        },
+        {
+          "name": "Me - invalid token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test('says invalid or expired token', () => pm.expect(j.message).to.eql('Invalid or expired token'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer not.a.token" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
+        },
+        {
+          "name": "Me - tampered token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));",
+                  "const j = pm.response.json();",
+                  "pm.test('says invalid or expired token', () => pm.expect(j.message).to.eql('Invalid or expired token'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}x" }],
             "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
           }
         }

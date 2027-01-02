@@ -2,17 +2,15 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import protect from "../middleware/auth.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 const SALT_ROUNDS = 10;
-const TOKEN_DAYS = 7;
 
-function makeToken(user) {
-  return jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-    expiresIn: `${TOKEN_DAYS}d`,
-  });
+// Creates the JWT token that identifies a logged-in user. Valid for 7 days.
+function generateToken(userId) {
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
 }
 
 // POST /api/auth/signup
@@ -47,7 +45,7 @@ router.post("/signup", async (req, res) => {
       password: hash,
     });
 
-    res.status(201).json({ user: user.toPublic(), token: makeToken(user) });
+    res.status(201).json({ user: user.toPublic(), token: generateToken(user._id) });
   } catch (error) {
     if (error.name === "ValidationError") {
       const first = Object.values(error.errors)[0];
@@ -81,7 +79,7 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    res.status(200).json({ user: user.toPublic(), token: makeToken(user) });
+    res.status(200).json({ user: user.toPublic(), token: generateToken(user._id) });
   } catch (error) {
     console.error("Login error:", error.message);
     res.status(500).json({ message: "Login failed. Try again." });
